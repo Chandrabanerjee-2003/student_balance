@@ -1,0 +1,50 @@
+{"text": "chai 20", "items": [{"kind": "expense", "amount": 20, "category": "food"}]}
+{"text": "aaj chai samosa 40, auto 120", "items": [{"kind": "expense", "amount": 40, "category": "food"}, {"kind": "expense", "amount": 120, "category": "travel"}]}
+{"text": "canteen mein lunch kiya 90 ka", "items": [{"kind": "expense", "amount": 90, "category": "food"}]}
+{"text": "zomato se biryani mangayi 280", "items": [{"kind": "expense", "amount": 280, "category": "food"}]}
+{"text": "station tak auto 150", "items": [{"kind": "expense", "amount": 150, "category": "travel"}]}
+{"text": "rapido 65 rs", "items": [{"kind": "expense", "amount": 65, "category": "travel"}]}
+{"text": "ghar jaane ka train ticket 545", "items": [{"kind": "expense", "amount": 545, "category": "travel"}]}
+{"text": "xerox 30 aur printout 50", "items": [{"kind": "expense", "amount": 30, "category": "academics"}, {"kind": "expense", "amount": 50, "category": "academics"}]}
+{"text": "GATE ki book li 450", "items": [{"kind": "expense", "amount": 450, "category": "academics"}]}
+{"text": "spotify renew 119", "items": [{"kind": "expense", "amount": 119, "category": "subscriptions"}]}
+{"text": "jio recharge 299", "items": [{"kind": "expense", "amount": 299, "category": "subscriptions"}]}
+{"text": "netflix 199 kat gaya", "items": [{"kind": "expense", "amount": 199, "category": "subscriptions"}]}
+{"text": "movie dekhi 250 popcorn 180", "items": [{"kind": "expense", "amount": 250, "category": "fun"}, {"kind": "expense", "amount": 180, "category": "food"}]}
+{"text": "fest pass 300", "items": [{"kind": "expense", "amount": 300, "category": "fun"}]}
+{"text": "kurta liya 700", "items": [{"kind": "expense", "amount": 700, "category": "shopping"}]}
+{"text": "amazon se earphones 899", "items": [{"kind": "expense", "amount": 899, "category": "shopping"}]}
+{"text": "medical store se dawai 160", "items": [{"kind": "expense", "amount": 160, "category": "health"}]}
+{"text": "mess fees bhari 3200", "items": [{"kind": "expense", "amount": 3200, "category": "mess"}]}
+{"text": "hostel fees 1500 jama ki", "items": [{"kind": "expense", "amount": 1500, "category": "fees"}]}
+{"text": "kal raat maggi 30", "items": [{"kind": "expense", "amount": 30, "category": "food"}]}
+{"text": "kal cab 340 lagi airport ki", "items": [{"kind": "expense", "amount": 340, "category": "travel"}]}
+{"text": "parso shampoo liya 140", "items": [{"kind": "expense", "amount": 140, "category": "shopping"}]}
+{"text": "riya ko 300 diye", "items": [{"kind": "lent", "amount": 300, "category": "other"}]}
+{"text": "amit se 200 udhaar liye", "items": [{"kind": "borrowed", "amount": 200, "category": "other"}]}
+{"text": "neha ne mera auto pay kiya 80", "items": [{"kind": "borrowed", "amount": 80, "category": "travel"}]}
+{"text": "pizza 600 teen logon mein split", "items": [{"kind": "expense", "amount": 600, "category": "food"}]}
+{"text": "cab 400 half half priya ke saath", "items": [{"kind": "expense", "amount": 400, "category": "travel"}]}
+{"text": "juice 50 cold coffee 90 sandwich 70", "items": [{"kind": "expense", "amount": 50, "category": "food"}, {"kind": "expense", "amount": 90, "category": "food"}, {"kind": "expense", "amount": 70, "category": "food"}]}
+{"text": "bus 25", "items": [{"kind": "expense", "amount": 25, "category": "travel"}]}
+{"text": "Spent 120 on snacks", "items": [{"kind": "expense", "amount": 120, "category": "food"}]}
+{"text": "paid 75 for an uber auto", "items": [{"kind": "expense", "amount": 75, "category": "travel"}]}
+{"text": "bought a notebook and pens for 85", "items": [{"kind": "expense", "amount": 85, "category": "academics"}]}
+{"text": "doctor consultation 300", "items": [{"kind": "expense", "amount": 300, "category": "health"}]}
+{"text": "gym ki monthly fee 500", "items": [{"kind": "expense", "amount": 500, "category": "health"}]}
+{"text": "birthday gift liya dost ke liye 450", "items": [{"kind": "expense", "amount": 450, "category": "shopping"}]}
+{"text": "laundry 120", "items": [{"kind": "expense", "amount": 120, "category": "other"}]}
+{"text": "chai pi", "items": [{"kind": "expense", "amount": null, "category": "food"}]}
+{"text": "auto se gayi market", "items": [{"kind": "expense", "amount": null, "category": "travel"}]}
+{"text": "₹60 ka nimbu pani aur ₹40 ki chips", "items": [{"kind": "expense", "amount": 60, "category": "food"}, {"kind": "expense", "amount": 40, "category": "food"}]}
+{"text": "1.5k ka jacket", "items": [{"kind": "expense", "amount": 1500, "category": "shopping"}]}
+{"text": "swiggy instamart 340 ka saaman", "items": [{"kind": "expense", "amount": 340, "category": "food"}]}
+{"text": "course on udemy 449", "items": [{"kind": "expense", "amount": 449, "category": "academics"}]}
+{"text": "chatgpt plus 1999", "items": [{"kind": "expense", "amount": 1999, "category": "subscriptions"}]}
+{"text": "trip ke liye 2000 diye group mein", "items": [{"kind": "expense", "amount": 2000, "category": "fun"}]}
+{"text": "rohan ko 150 wapas kiye", "items": [{"kind": "lent", "amount": 150, "category": "other"}]}
+{"text": "mess mein extra egg 20", "items": [{"kind": "expense", "amount": 20, "category": "food"}]}
+{"text": "metro 40 aur fir auto 60", "items": [{"kind": "expense", "amount": 40, "category": "travel"}, {"kind": "expense", "amount": 60, "category": "travel"}]}
+{"text": "sanitary pads 180", "items": [{"kind": "expense", "amount": 180, "category": "health"}]}
+{"text": "bowling 350 dosto ke saath", "items": [{"kind": "expense", "amount": 350, "category": "fun"}]}
+{"text": "lab coat 400", "items": [{"kind": "expense", "amount": 400, "category": "academics"}]}

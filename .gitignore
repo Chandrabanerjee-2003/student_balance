@@ -1,0 +1,13 @@
+# secrets — NEVER commit (API key lives here)
+.env
+
+# personal data
+budget.db
+*.db
+
+# generated
+__pycache__/
+*.pyc
+.pytest_cache/
+data/parser_failures.json
+.streamlit/secrets.toml
