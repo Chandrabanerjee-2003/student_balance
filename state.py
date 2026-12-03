@@ -20,6 +20,26 @@ CATEGORIES = [
 # Categories treated as fixed (not part of day-to-day discretionary burn)
 FIXED_CATEGORIES = {"mess", "fees"}
 
+# Monthly payments: paid once a month, so they must not inflate the daily spending rate.
+# (A ₹1,000 gym fee on day 3 would otherwise look like "₹333 a day".)
+MONTHLY_CATEGORIES = FIXED_CATEGORIES | {"subscriptions"}
+MONTHLY_WORDS = {
+    "gym", "rent", "pg", "membership", "netflix", "spotify", "prime", "hotstar", "youtube",
+    "subscription", "wifi", "wi-fi", "broadband", "recharge", "emi", "insurance",
+    "coaching", "tuition", "hostel", "mess", "fees", "fee", "monthly",
+}
+_MONTHLY_PHRASES = ("per month", "every month", "a month", "/month", "/mo", "mahine ka", "har mahine")
+
+
+def is_monthly(category: str, note: str | None) -> bool:
+    """True for mess/fees/subscriptions and notes like 'gym', 'rent', 'yoga class monthly'."""
+    import re
+    if category in MONTHLY_CATEGORIES:
+        return True
+    n = (note or "").lower()
+    return (any(w in MONTHLY_WORDS for w in re.split(r"[^a-z\-]+", n))
+            or any(p in n for p in _MONTHLY_PHRASES))
+
 
 class BudgetState(TypedDict, total=False):
     user_input: str

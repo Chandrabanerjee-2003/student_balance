@@ -31,10 +31,7 @@ def _rs(x: float) -> str:
     return f"₹{x:,.0f}"
 
 
-def day_total(conn, on: date) -> float:
-    row = conn.execute("SELECT COALESCE(SUM(amount), 0) AS s FROM expenses "
-                       "WHERE date = ? AND is_fixed = 0", (on.isoformat(),)).fetchone()
-    return float(row["s"])
+day_total = db.day_total   # per-user; kept here for backwards compatibility
 
 
 def _lang(conn) -> str:

@@ -32,12 +32,13 @@ log = logging.getLogger("notify")
 SERVER = os.getenv("NTFY_SERVER", "https://ntfy.sh").rstrip("/")
 
 
-def get_topic(conn) -> str:
-    """The user's private topic: from .env, else generated once and stored."""
-    if os.getenv("NTFY_TOPIC"):
+def get_topic(conn, create: bool = True) -> str | None:
+    """This student's private topic, generated once and stored in their settings.
+    NTFY_TOPIC in .env overrides it for the first account (user 1) only."""
+    if os.getenv("NTFY_TOPIC") and getattr(conn, "user_id", 1) == 1:
         return os.environ["NTFY_TOPIC"]
     topic = db.get_setting(conn, "ntfy_topic")
-    if not topic:
+    if not topic and create:
         topic = "budget-buddy-" + secrets.token_hex(6)       # e.g. budget-buddy-3f9a1c0b7d2e
         db.set_setting(conn, "ntfy_topic", topic)
     return topic
@@ -88,17 +89,35 @@ def send_test(conn, post=requests.post) -> None:
          click=app_url(), post=post)
 
 
+def send_due_all(db_path: str, now: datetime, post=requests.post) -> dict[int, list[str]]:
+    """Check every student. Only students who opened 'Phone reminders' (so they have a
+    topic) get notifications. One student's failure doesn't block the others."""
+    admin = db.connect(db_path)
+    try:
+        user_ids = db.all_user_ids(admin) or [1]     # no accounts yet: old single-user DB
+    finally:
+        admin.close()
+    out = {}
+    for uid in user_ids:
+        conn = db.connect(db_path, user_id=uid)
+        try:
+            if get_topic(conn, create=False):
+                out[uid] = send_due(conn, now, post=post)
+        except Exception:
+            log.exception("reminder for user %s failed; will retry", uid)
+        finally:
+            conn.close()
+    return out
+
+
 def _loop(db_path: str, every: int) -> None:
     while True:
         try:
-            conn = db.connect(db_path)
-            try:
-                for kind in send_due(conn, datetime.now()):
-                    log.info("sent %s reminder", kind)
-            finally:
-                conn.close()
+            for uid, kinds in send_due_all(db_path, datetime.now()).items():
+                for kind in kinds:
+                    log.info("sent %s reminder to user %s", kind, uid)
         except Exception:                      # offline etc. -> try again next round
-            log.exception("reminder failed; will retry")
+            log.exception("reminder loop failed; will retry")
         time.sleep(every)
 
 

@@ -18,7 +18,7 @@ from pathlib import Path
 import db
 
 LOCALE_DIR = Path(__file__).resolve().parent / "locales"
-DEFAULT_LANG = "hinglish"
+DEFAULT_LANG = "en"          # new students start in English; they can switch any time
 
 # (code, English name, native name)
 LANGUAGES = [
@@ -56,12 +56,12 @@ LANG_INFO = {c: (en, native) for c, en, native in LANGUAGES}
 # ---------------------------------------------------------------- English (master)
 EN = {
     # errors
-    "quota_error": "The AI's free daily limit is used up 😅 Simple entries like 'chai 20, auto 60' "
+    "quota_error": "The AI's free daily limit is used up 😅 Simple entries like 'tea 20, auto 60' "
                    "still work. Try the rest later, or change GEMINI_MODEL in .env.",
     "no_api_key": "GOOGLE_API_KEY is not set. Check your .env file.",
     "model_error": "Google has retired the AI model set in .env (GEMINI_MODEL). "
                    "Change it to a current one, e.g. gemini-3.5-flash-lite, and restart the app. "
-                   "Simple entries like 'chai 20' still work meanwhile.",
+                   "Simple entries like 'tea 20' still work meanwhile.",
     "ai_error": "Couldn't reach the AI ({err}). Please try again in a bit.",
     "generic_error": "Something went wrong ({err}). Please send it again?",
     # saving
@@ -71,6 +71,7 @@ EN = {
     "item_split": " — your share of {total} / {n}",
     "item_owes_you": "{person} owes you {amount}",
     "item_you_owe": "You owe {person} {amount}",
+    "item_monthly": " · monthly payment (not counted in daily spending)",
     # forecast / advice
     "status_safe": "You can safely spend {safe} a day from today ({days} days left).",
     "status_shortfall": " ⚠️ At this pace your money runs out on {date}.",
@@ -100,7 +101,7 @@ EN = {
     "v_future": "The date for '{label}' is in the future. When did you spend it?",
     "v_old": "'{label}' is more than a week old. Is the date right?",
     # reminders
-    "r_evening_none": "How much did you spend today? Tap to open the app and add it (e.g. chai 20, auto 60).\n"
+    "r_evening_none": "How much did you spend today? Tap to open the app and add it (e.g. tea 20, auto 60).\n"
                       "Spent nothing? Just type 0.",
     "r_evening_zero": "Today is noted as ₹0 — a no-spend day! 🎉 If you did spend something, tap to add it.",
     "r_evening_spent": "{amount} noted today. Anything else? Tap to add it, or ignore this.",
@@ -108,15 +109,15 @@ EN = {
     "r_summary_shortfall": ", at this pace money runs out on {date}",
     "r_no_budget": "budget not set (send: budget 8000)",
     "r_week_missing": "⚠️ {n} days from the last week are missing.",
-    "r_morning": "Yesterday's expenses are missing. Tap to open the app and type: kal chai 20, auto 60\n"
-                 "Spent nothing yesterday? Type: kal 0",
+    "r_morning": "Yesterday's expenses are missing. Tap to open the app and type: yesterday tea 20, auto 60\n"
+                 "Spent nothing yesterday? Type: yesterday 0",
     "notif_title_evening": "🌙 Budget check-in",
     "notif_title_morning": "☀️ Yesterday's expenses",
     "notif_test": "✅ Test notification from Budget Buddy. Reminders will come at {time}.",
     # language
     "lang_set": "✅ Language set to {name}.",
-    "welcome": "Send expenses like: chai 20, auto 60\n"
-               "Other things you can send: report · udhaar · budget 8000 · 0 (no spending today)\n"
+    "welcome": "Send expenses like: tea 20, auto 60\n"
+               "Other things you can send: report · who owes · budget 8000 · 0 (no spending today)\n"
                "To change the language later, send: language",
     # categories
     "cat_food": "food", "cat_travel": "travel", "cat_subscriptions": "subscriptions",
@@ -124,8 +125,8 @@ EN = {
     "cat_health": "health", "cat_mess": "mess", "cat_fees": "fees", "cat_other": "other",
     # app UI
     "ui_title": "💸 Budget Buddy",
-    "ui_greeting": "Hi! Send expenses like **chai 20, auto 60**, or ask **report**, "
-                   "**udhaar**, **can I buy a 500 jacket?**",
+    "ui_greeting": "Hi! Send expenses like **tea 20, auto 60**, or ask **report**, "
+                   "**who owes**, **can I buy a 500 jacket?**",
     "ui_budget_input": "Monthly budget (₹)",
     "ui_spent": "Spent", "ui_left": "Left to spend", "ui_safe_day": "Safe / day",
     "ui_days_left": "Days left",
@@ -138,22 +139,26 @@ EN = {
     "ui_checkin": "Daily check-in",
     "ui_checkin_caption": "✅ logged · 0️⃣ no-spend day · ❓ missing — send 0 if you spent nothing",
     "ui_where": "Where it went", "ui_category": "Category",
-    "ui_udhaar": "Udhaar", "ui_owes_you": "**{person}** owes you {amount}",
+    "ui_udhaar": "Money owed", "ui_owes_you": "**{person}** owes you {amount}",
     "ui_you_owe": "You owe **{person}** {amount}", "ui_settle": "Settle",
     "ui_this_month": "This month", "ui_no_expenses": "No expenses yet.",
     "ui_learned": "🧠 Learned words",
     "ui_learned_help": "Words the app learned from you — next time they're saved instantly, "
                        "without the AI. Delete one if its category is wrong.",
     "ui_learned_empty": "Nothing learned yet. New words you type get learned automatically.",
+    "ui_logout": "Log out",
+    "ui_clear_chat": "Clear chat",
     "ui_history": "📅 Day-by-day history",
     "ui_month": "Month",
     "ui_month_total": "Month total",
     "ui_days_filled": "Days filled",
     "ui_zero_day": "₹0 ✅ no-spend day",
-    "ui_missing_day": "❓ not filled — type `{date} chai 20` or `{date} 0`",
+    "ui_missing_day": "❓ not filled — type `{date} tea 20` or `{date} 0`",
     "ui_saved_note": "💾 Everything is saved on this PC (budget.db) and stays when you close the app.",
-    "ui_fixed": "fixed", "ui_delete": "Delete",
-    "ui_chat_placeholder": "chai 20, auto 60 · report · udhaar",
+    "ui_fixed": "monthly", "ui_delete": "Delete",
+    "ui_make_monthly": "Mark as a monthly payment (not daily spending)",
+    "ui_make_daily": "Mark as daily spending",
+    "ui_chat_placeholder": "tea 20, auto 60 · report · who owes",
     "ui_answer_placeholder": "Answer the question above…",
     "ui_thinking": "Thinking…",
     "ui_language": "Language",
@@ -191,6 +196,10 @@ HINGLISH = {
     "cancelled": "Theek hai, kuch save nahi kiya.",
     "saved_head": "Save kiya: {items}",
     "item_split": " — tumhara hissa, total {total} / {n}",
+    "item_monthly": " · mahine ka payment (roz ke kharche mein nahi gina)",
+    "ui_fixed": "mahine ka",
+    "ui_make_monthly": "Mahine ka payment banao (roz ka kharcha nahi)",
+    "ui_make_daily": "Roz ka kharcha banao",
     "status_safe": "Aaj se roz {safe} tak safe hai ({days} din bache).",
     "status_shortfall": " ⚠️ Is speed pe paise {date} tak khatam ho jayenge.",
     "need_budget": "Pehle is mahine ka budget set karo, jaise: budget 8000",
@@ -248,6 +257,10 @@ HINGLISH = {
     "ui_learned_help": "Ye words app ne tumse seekhe hain — agli baar bina AI ke turant save honge. "
                        "Category galat ho toh delete kar do.",
     "ui_learned_empty": "Abhi kuch nahi seekha. Naye words likhoge toh apne aap seekh lega.",
+    "ui_logout": "Log out",
+    "ui_clear_chat": "Chat saaf karo",
+    "ui_udhaar": "Udhaar",
+    "ui_chat_placeholder": "chai 20, auto 60 · report · udhaar",
     "ui_history": "📅 Roz ka hisaab",
     "ui_month": "Mahina",
     "ui_month_total": "Mahine ka total",
@@ -299,8 +312,8 @@ def words(key: str, lang: str) -> list[str]:
 
 
 def lang_name(lang: str) -> str:
-    en, native = LANG_INFO.get(lang, (lang, lang))
-    return native if native == en else f"{native} ({en})"
+    """English name of the language ("Tamil"), so English pages stay English-only."""
+    return LANG_INFO.get(lang, (lang, lang))[0]
 
 
 def has_locale(lang: str) -> bool:
@@ -317,8 +330,7 @@ def set_lang(conn, lang: str) -> None:
 
 
 def language_menu() -> str:
-    lines = ["🌐 Choose your language — reply with the number",
-             "अपनी भाषा चुनें — नंबर भेजें", ""]
+    lines = ["🌐 Choose your language — reply with the number", ""]
     lines += [f"{i}. {lang_name(c)}" for i, (c, _, _) in enumerate(LANGUAGES, 1)]
     return "\n".join(lines)
 

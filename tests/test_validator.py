@@ -22,7 +22,8 @@ def test_empty():
 
 def test_missing_amount():
     needs, q = validate_items([item(amount=None)], T)
-    assert needs and "kitne" in q
+    assert needs and "How much" in q
+    assert "kitne" in validate_items([item(amount=None)], T, lang="hinglish")[1]
 
 
 def test_lent_without_person():

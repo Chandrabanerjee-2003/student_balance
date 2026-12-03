@@ -15,6 +15,7 @@ from i18n catalogs, and the LLM advice is written in that language.
 Runtime config (config["configurable"]):
     thread_id  required (checkpointer is needed for clarification interrupts)
     db_path    sqlite file, default "budget.db"
+    user_id    which student's data to use (default 1); also put it in thread_id
     today      datetime.date override (tests)
     llm        chat model override (tests); default llm.get_llm()
     lang       language override (tests); default = saved setting or Hinglish
@@ -34,7 +35,7 @@ import i18n
 from i18n import t, words
 from nodes.parser import learnable, parse_text, quick_parse, to_records, vocabulary
 from nodes.validator import validator_node
-from state import FIXED_CATEGORIES, BudgetState
+from state import BudgetState, is_monthly
 
 
 # ---------- helpers ----------
@@ -47,7 +48,8 @@ def _today(config) -> date:
 
 
 def _conn(config):
-    return db.connect(_cfg(config).get("db_path", "budget.db"))
+    return db.connect(_cfg(config).get("db_path", "budget.db"),
+                      user_id=_cfg(config).get("user_id", 1))
 
 
 def _llm(config):
@@ -124,9 +126,21 @@ _DATE_PREFIX = re.compile(
     r"|(?P<d3>\d{1,2})[/-](?P<m3>\d{1,2}))(?![\w])\s*(?:ko|ka|ke|ki|on)?\s*[:,\-]?\s*", re.I)
 
 
+_RELATIVE_WORDS = {"day before yesterday": -2, "parso": -2, "yesterday": -1, "kal": -1,
+                   "today": 0, "aaj": 0}
+_RELATIVE_DAY = re.compile(
+    r"^\s*(day\s+before\s+yesterday|parso|yesterday|kal|today|aaj)\b\s*[:,\-]?\s*", re.I)
+
+
 def split_date_prefix(text: str, today: date) -> tuple[date | None, str]:
     """'3 dec chai 20' / 'dec 3: 0' / '3/12 ko auto 60' -> (date(…,12,3), 'chai 20').
+    'yesterday tea 20' / 'kal chai 20' / 'today ...' work too.
     No date at the start -> (None, text). Dates after today mean last year."""
+    rel = _RELATIVE_DAY.match(text)
+    if rel and text[rel.end():].strip():
+        word = rel.group(1).lower().replace("  ", " ")
+        offset = next(v for k, v in _RELATIVE_WORDS.items() if word.startswith(k))
+        return date.fromordinal(today.toordinal() + offset), text[rel.end():]
     m = _DATE_PREFIX.match(text)
     if not m or not text[m.end():].strip():
         return None, text
@@ -244,6 +258,7 @@ def save(state: BudgetState, config: RunnableConfig) -> dict:
     lines = []
     try:
         vocab = vocabulary(db.learned_words(conn))
+        single = len(state["parsed"]["items"]) == 1   # "yoga 800 monthly" applies to it
         for it in state["parsed"]["items"]:
             # Remember new words ("ciggerate" -> other) so next time no LLM is needed.
             if it["kind"] == "expense":
@@ -255,12 +270,16 @@ def save(state: BudgetState, config: RunnableConfig) -> dict:
             note = it.get("note") or ""
             if it["kind"] == "expense":
                 share = it["my_share"]
-                fixed = it["category"] in FIXED_CATEGORIES
+                # Monthly payments (mess, gym, rent, Netflix, "... monthly") are fixed costs:
+                # they don't count toward the daily spending rate in the forecast.
+                fixed = is_monthly(it["category"], note) or (
+                    single and is_monthly("", state["user_input"]))
                 db.add_expense(conn, share, it["category"], on, note, is_fixed=fixed)
-                if not fixed:
-                    db.mark_day(conn, on, "spent")
+                db.mark_day(conn, on, "spent")          # the student reported on this day
                 line = t("item_expense", lang, amount=_rs(share),
                          category=_cat(it["category"], lang), note=note)
+                if fixed:
+                    line += t("item_monthly", lang)
                 if it.get("split_with", 1) > 1:
                     line += t("item_split", lang, total=_rs(it["amount"]), n=it["split_with"])
                     if it.get("person"):
@@ -317,7 +336,7 @@ def _reply_language(lang: str) -> str:
     if lang == "hinglish":
         return "casual Hinglish (Hindi-English mix in Roman script)"
     if lang == "en":
-        return "simple, casual English"
+        return "simple, casual English — English words only, no Hindi or Hinglish words"
     en, native = i18n.LANG_INFO.get(lang, ("English", "English"))
     return f"{en} ({native}), written in its native script, casual and simple"
 

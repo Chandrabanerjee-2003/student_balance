@@ -44,7 +44,8 @@ def env(tmp_path):
 
 
 def run(app, path, llm, text, resume=False, thread="t1"):
-    return chat(app, text, thread_id=thread, resume=resume, db_path=path, today=T, llm=llm)
+    return chat(app, text, thread_id=thread, resume=resume, db_path=path, today=T, llm=llm,
+                lang="hinglish")
 
 
 @pytest.mark.parametrize("text,intent", [
@@ -247,3 +248,57 @@ def test_new_word_learned_then_no_llm(env):
             raise AssertionError("LLM should not be called for a learned word")
     r = run(app, path, NoLLM({}), "ciggerate 20, samosaa 15")      # learned + typo: no LLM
     assert "₹20 other" in r["reply"] and "₹15 food" in r["reply"]
+
+
+def test_english_is_default_and_has_no_hinglish(env):
+    """No language chosen -> plain English replies (no 'kiya', 'kal', 'udhaar' ...)."""
+    import re
+    app, path = env
+
+    class EnglishLLM(FakeLLM):
+        def invoke(self, messages):
+            assert "simple, casual English" in messages[0][1]    # advice asked in English
+            return AIMessage(content="You're on track this month.")
+    llm = EnglishLLM({})
+    say = lambda txt: chat(app, txt, thread_id="en", db_path=path, today=T, llm=llm)["reply"]
+    replies = [say("budget 8000"), say("tea 20, auto 60"), say("yesterday tea 10"),
+               say("day before yesterday 0"), say("who owes"), say("report")]
+    assert replies[1].startswith("Saved: ₹20 food (tea)")
+    assert "₹0 spent on" in replies[3] or "yesterday" in replies[3]
+    hinglish = re.compile(r"\b(kiya|kal|aaj|udhaar|hai|nahi|roz|bache|kharch\w*|tak)\b", re.I)
+    for r in replies:
+        assert not hinglish.search(r), r
+    conn = db.connect(path)
+    assert db.day_status(conn, date(2026, 12, 9)) == "spent"      # 'yesterday tea 10'
+    assert db.day_status(conn, date(2026, 12, 8)) == "zero"
+
+
+def test_english_ui_strings_have_no_hindi_words():
+    import re
+    import i18n
+    bad = re.compile(r"\b(chai|kal|udhaar|udhar|aaj|kitna|haan|nahi|hisaab|bhejo|kiya|hai)\b", re.I)
+    for k, v in i18n.EN.items():
+        if not k.startswith("kw_"):                 # kw_* are words we UNDERSTAND, not show
+            assert not bad.search(v), (k, v)
+            assert all(ch.isascii() for ch in v if ch.isalpha()), (k, v)
+
+
+def test_monthly_payments_saved_as_fixed(env):
+    app, path = env
+    llm = FakeLLM({"yoga class 800 monthly": [exp(800, "fun", "yoga class")]})
+    say = lambda txt: chat(app, txt, thread_id="m", db_path=path, today=T, llm=llm)["reply"]
+    say("budget 8000")
+    assert "monthly payment" in say("gym 1000, tea 20")
+    assert "monthly payment" in say("yoga class 800 monthly")
+    rows = {e["note"]: e["is_fixed"] for e in db.get_expenses(db.connect(path), 2026, 12)}
+    assert rows == {"gym": 1, "tea": 0, "yoga class": 1}
+
+
+def test_toggle_fixed(tmp_path):
+    c = db.connect(str(tmp_path / "t.db"))
+    eid = db.add_expense(c, 1000, "health", T, "gym")
+    db.set_fixed(c, eid, True)
+    assert db.get_expenses(c, 2026, 12)[0]["is_fixed"] == 1
+    other = db.connect(str(tmp_path / "t.db"), user_id=2)
+    db.set_fixed(other, eid, False)                    # another student can't change it
+    assert db.get_expenses(c, 2026, 12)[0]["is_fixed"] == 1

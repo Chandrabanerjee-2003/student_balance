@@ -1,6 +1,5 @@
 """Streamlit UI.  Run:  python run_app.py"""
 import os
-import uuid
 from datetime import date
 
 import pandas as pd
@@ -30,21 +29,70 @@ def rs(x: float) -> str:
 
 CODES = [c for c, _, _ in i18n.LANGUAGES]
 today = date.today()
-conn = db.connect(DB_PATH)
+ss = st.session_state
+
+# ---------- login ----------
+# The session token lives in the URL (?s=...), so refreshing or bookmarking the page
+# keeps you logged in. "Log out" deletes the token.
+AUTH_ERRORS = {
+    "bad_username": f"Username must be {db.USERNAME_RULES}.",
+    "short_password": "Password must be at least 6 characters.",
+    "username_taken": "That username is taken — pick another one.",
+    "wrong": "Wrong username or password.",
+    "mismatch": "The two passwords don't match.",
+}
+
+
+def login_screen(admin) -> None:
+    st.title("💸 Budget Buddy")
+    st.caption("Log in to see your own expenses.")
+    first_account = not db.all_user_ids(admin)
+    tab_login, tab_signup = st.tabs(["🔑 Log in", "✨ Sign up"])
+    with tab_login, st.form("login"):
+        u = st.text_input("Username")
+        p = st.text_input("Password", type="password")
+        if st.form_submit_button("Log in", type="primary"):
+            uid = db.authenticate(admin, u, p)
+            if uid is None:
+                st.error(AUTH_ERRORS["wrong"])
+            else:
+                st.query_params["s"] = db.new_session(admin, uid)
+                st.rerun()
+    with tab_signup, st.form("signup"):
+        if first_account:
+            st.info("You're the first user — your existing data will be moved into this account.")
+        u = st.text_input("Choose a username", help=db.USERNAME_RULES)
+        p1 = st.text_input("Password (min 6 characters)", type="password")
+        p2 = st.text_input("Repeat password", type="password")
+        if st.form_submit_button("Create account", type="primary"):
+            if p1 != p2:
+                st.error(AUTH_ERRORS["mismatch"])
+            else:
+                try:
+                    uid = db.create_user(admin, u, p1)
+                except ValueError as e:
+                    st.error(AUTH_ERRORS.get(str(e), str(e)))
+                else:
+                    st.query_params["s"] = db.new_session(admin, uid)
+                    st.rerun()
+
+
+admin = db.connect(DB_PATH)
+user_id = db.session_user(admin, st.query_params.get("s"))
+if user_id is None:
+    login_screen(admin)
+    admin.close()
+    st.stop()
+username = db.username_of(admin, user_id)
+admin.close()
+
+conn = db.connect(DB_PATH, user_id=user_id)      # everything below is this student's data
 lang = i18n.get_lang(conn)
 
-# ---------- first visit: choose a language ----------
+# ---------- language: English by default, changeable in the sidebar ----------
 if lang is None:
-    st.title("🌐 Choose your language · अपनी भाषा चुनें")
-    choice = st.radio("Language", CODES, format_func=i18n.lang_name,
-                      horizontal=True, label_visibility="collapsed")
-    if st.button("Continue →", type="primary"):
-        with st.spinner("Preparing your language… (first time only)"):
-            i18n.choose_language(conn, choice)
-        conn.close()
-        st.rerun()
-    conn.close()
-    st.stop()
+    lang = i18n.DEFAULT_LANG
+    i18n.set_lang(conn, lang)
 
 
 def T(key: str, **kw) -> str:
@@ -56,12 +104,11 @@ def cat(c: str) -> str:
 
 
 # ---------- session ----------
-ss = st.session_state
-ss.setdefault("thread_id", str(uuid.uuid4()))
-ss.setdefault("waiting", False)
-if ss.get("messages_lang") != lang:          # new language -> fresh greeting
-    ss.messages = [{"role": "assistant", "content": T("ui_greeting")}]
-    ss.messages_lang = lang
+# Chat history is saved per student in the database, so it survives reopening the app.
+WAITING = f"waiting_{user_id}"                    # a follow-up question is pending
+ss.setdefault(WAITING, False)
+history = db.get_chat(conn)
+messages = history or [{"role": "assistant", "content": T("ui_greeting")}]
 
 budget = float(db.get_setting(conn, "month_budget", "0"))
 expenses = db.get_expenses(conn, today.year, today.month)
@@ -69,6 +116,14 @@ balances = db.ledger_balances(conn)
 
 # ---------- sidebar: numbers (pure code, no LLM) ----------
 with st.sidebar:
+    who, out = st.columns([3, 2])
+    who.markdown(f"👤 **{username}**")
+    if out.button(T("ui_logout")):
+        db.end_session(conn, st.query_params.get("s", ""))
+        st.query_params.clear()
+        conn.close()
+        st.rerun()
+
     new_lang = st.selectbox("🌐 " + T("ui_language"), CODES, index=CODES.index(lang),
                             format_func=i18n.lang_name)
     if new_lang != lang:
@@ -156,24 +211,29 @@ with st.sidebar:
 chat_col, list_col = st.columns([3, 2])
 
 with chat_col:
-    st.title(T("ui_title"))
-    for m in ss.messages:
+    title, clear = st.columns([4, 1])
+    title.title(T("ui_title"))
+    if history and clear.button(T("ui_clear_chat")):
+        db.clear_chat(conn)
+        ss[WAITING] = False
+        st.rerun()
+    for m in messages:
         st.chat_message(m["role"]).markdown(m["content"])
 
-    prompt = st.chat_input(T("ui_answer_placeholder") if ss.waiting
+    prompt = st.chat_input(T("ui_answer_placeholder") if ss[WAITING]
                            else T("ui_chat_placeholder"))
     if prompt:
-        ss.messages.append({"role": "user", "content": prompt})
+        db.add_chat(conn, "user", prompt)
         try:
             with st.spinner(T("ui_thinking")):
-                r = chat(get_app(), prompt, thread_id=ss.thread_id,
-                         resume=ss.waiting, db_path=DB_PATH)
-            ss.waiting = r["waiting"]
+                r = chat(get_app(), prompt, thread_id=f"user-{user_id}",
+                         resume=ss[WAITING], db_path=DB_PATH, user_id=user_id)
+            ss[WAITING] = r["waiting"]
             reply = r["reply"]
         except Exception as e:
-            ss.waiting = False
+            ss[WAITING] = False
             reply = T("generic_error", err=type(e).__name__)
-        ss.messages.append({"role": "assistant", "content": reply})
+        db.add_chat(conn, "assistant", reply)
         st.rerun()
 
 with list_col:
@@ -193,10 +253,15 @@ with list_col:
         if d["items"]:
             with st.expander(f"**{label}** — {rs(d['total'])}", expanded=(i == 0)):
                 for e in d["items"]:
-                    a, b = st.columns([5, 1])
-                    fixed = f" · {T('ui_fixed')}" if e["is_fixed"] else ""
+                    a, pin, b = st.columns([5, 1, 1])
+                    fixed = f" · 📌 {T('ui_fixed')}" if e["is_fixed"] else ""
                     a.write(f"**{rs(e['amount'])}** {cat(e['category'])}"
                             f"{' · ' + e['note'] if e['note'] else ''}{fixed}")
+                    # 📌 = monthly payment (not in the daily rate); ↩ = back to daily spending
+                    if pin.button("↩" if e["is_fixed"] else "📌", key=f"fix_{e['id']}",
+                                  help=T("ui_make_daily" if e["is_fixed"] else "ui_make_monthly")):
+                        db.set_fixed(conn, e["id"], not e["is_fixed"])
+                        st.rerun()
                     if b.button("🗑", key=f"del_{e['id']}", help=T("ui_delete")):
                         db.delete_expense(conn, e["id"])
                         st.rerun()

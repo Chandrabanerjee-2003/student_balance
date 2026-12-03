@@ -8,6 +8,9 @@ night so no day is missed.
 Built with **LangGraph**, **Gemini**, **Streamlit** and **SQLite**.
 
 ## Features
+- **Student accounts**: sign up / log in. Each student has their own expenses, udhaar,
+  budget, language, learned words, reminders and **saved chat history**. Passwords are
+  stored as salted PBKDF2 hashes, and refreshing or bookmarking the page keeps you logged in.
 - **Natural-language entry**: Hinglish, English or any Indian script (`চা ২০`, `चाय २०`).
   Past days work too: `3 dec chai 20`, `3 dec 0`.
 - **Numbers never come from the AI.** Forecasts, safe daily spend and "can I afford it?"

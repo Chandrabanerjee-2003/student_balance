@@ -48,15 +48,15 @@ def test_evening_reminder_sent_once_with_click_link(conn):
     url, body = post.calls[0]
     assert url == "https://ntfy.sh" and body["topic"] == notify.get_topic(conn)
     assert body["click"] == "http://192.168.0.5:8501"
-    assert "Aaj kitna kharch" in body["message"] and body["title"] == "🌙 Aaj ka hisaab"
+    assert "How much did you spend" in body["message"] and body["title"] == "🌙 Budget check-in"
     assert notify.send_due(conn, datetime(2026, 12, 10, 22, 30), post=post) == []
 
 
 def test_reminder_in_chosen_language(conn):
-    db.set_setting(conn, "language", "en")
+    db.set_setting(conn, "language", "hinglish")
     post = FakePost()
     notify.send_due(conn, datetime(2026, 12, 10, 22, 0), post=post)
-    assert post.calls[0][1]["title"] == "🌙 Budget check-in"
+    assert post.calls[0][1]["title"] == "🌙 Aaj ka hisaab"
 
 
 def test_failed_send_is_retried_later(conn):

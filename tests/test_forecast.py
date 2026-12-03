@@ -67,3 +67,25 @@ def test_what_if():
     assert w["affordable"] and w["comfortable"]
     w = what_if(fc, 1200)
     assert not w["affordable"] and w["safe_daily_after_purchase"] == 0
+
+
+def test_is_monthly():
+    from state import is_monthly
+    for cat, note in [("health", "gym"), ("other", "room rent"), ("subscriptions", "Netflix"),
+                      ("mess", ""), ("fun", "yoga class monthly"), ("other", "wifi bill"),
+                      ("academics", "coaching fee"), ("other", "500 per month")]:
+        assert is_monthly(cat, note), (cat, note)
+    for cat, note in [("food", "tea"), ("travel", "auto"), ("shopping", "jacket"),
+                      ("health", "medicine"), ("food", "gymkhana canteen")]:
+        assert not is_monthly(cat, note), (cat, note)
+
+
+def test_monthly_payment_does_not_inflate_daily_rate():
+    """The real case: budget 8000, day 3, tea 20 + auto 60 + gym 1000."""
+    exps = [{"amount": 20, "is_fixed": 0, "category": "food"},
+            {"amount": 60, "is_fixed": 0, "category": "travel"},
+            {"amount": 1000, "is_fixed": 1, "category": "health"}]   # gym = monthly
+    fc = forecast_month(exps, 8000, date(2026, 12, 3))
+    assert fc["daily_burn"] == 26.67                 # was 360 when gym counted as daily
+    assert fc["shortfall_date"] is None and fc["projected_overshoot"] == 0
+    assert fc["remaining_discretionary"] == 6920     # gym still reduces what's left

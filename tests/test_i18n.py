@@ -30,7 +30,8 @@ def test_28_languages_and_menu():
     assert len(i18n.LANGUAGES) == 28
     assert len({c for c, _, _ in i18n.LANGUAGES}) == 28
     menu = i18n.language_menu()
-    assert "1. English" in menu and "28. Kokborok" in menu and "தமிழ் (Tamil)" in menu
+    assert "1. English" in menu and "28. Kokborok" in menu and "7. Tamil" in menu
+    assert all(ch.isascii() for ch in menu if ch.isalpha())          # English letters only
 
 
 def test_hinglish_has_every_key_and_placeholders_match():
@@ -98,10 +99,10 @@ def test_language_flow_in_graph(tmp_path, locale_dir):
     path, app, llm = str(tmp_path / "t.db"), build_graph(), FakeLLM({})
     run = lambda txt: chat(app, txt, thread_id="x", db_path=path, today=T, llm=llm)["reply"]
     assert "28." in run("language")
-    assert "বাংলা" in run("4")                               # Bengali chosen
+    assert "Bengali" in run("4")                             # Bengali chosen
     assert db.get_setting(db.connect(path), "language") == "bn"
     assert run("budget ৮০০০") == "এই মাসের বাজেট ₹8,000 সেট হলো।"   # Bengali digits work
     assert run("কিছু না").startswith("নোট ✅")
     # numbers are no longer menu choices once a language is set
-    assert "বাংলা" not in run("4")
+    assert "Bengali" not in run("4")
 

@@ -45,11 +45,11 @@ def test_evening_due_once_after_10pm(conn):
 
 
 def test_evening_text_depends_on_status(conn):
-    assert "kitna kharch" in reminders.evening_message(conn, T)
+    assert "How much did you spend" in reminders.evening_message(conn, T)
     db.mark_day(conn, T, "zero")
     assert "no-spend" in reminders.evening_message(conn, T)
     db.add_expense(conn, 120, "food", T); db.mark_day(conn, T, "spent")
-    assert "₹120 note" in reminders.evening_message(conn, T)
+    assert "₹120 noted" in reminders.evening_message(conn, T)
 
 
 def test_morning_followup_only_if_yesterday_missing(conn):
@@ -63,4 +63,4 @@ def test_morning_followup_only_if_yesterday_missing(conn):
 
 def test_missing_days_warning(conn):
     db.mark_day(conn, date(2026, 12, 9), "zero")
-    assert "5 din" in reminders.evening_message(conn, T)    # 4..8 missing
+    assert "5 days" in reminders.evening_message(conn, T)    # 4..8 missing
